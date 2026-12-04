@@ -22,8 +22,8 @@ variable "domain_name" {
 locals {
   network_name       = "joomla-network"
   subnet_name1       = "joomla-subnet-a"
-  subnet_name2       = "joomla-subnet-b"
-  subnet_name3       = "joomla-subnet-d"
+  subnet_name2       = "joomla-subnet-d"
+  subnet_name3       = "joomla-subnet-f"
   subnet_cidr1       = "192.168.2.0/24"
   subnet_cidr2       = "192.168.1.0/24"
   subnet_cidr3       = "192.168.3.0/24" 
@@ -68,20 +68,20 @@ resource "yandex_vpc_subnet" "joomla-pg-network-subnet-a" {
   network_id     = yandex_vpc_network.joomla-pg-network.id
 }
 
-# Создание подсети в зоне доступности ru-central1-b
+# Создание подсети в зоне доступности ru-central1-d
 
-resource "yandex_vpc_subnet" "joomla-pg-network-subnet-b" {
+resource "yandex_vpc_subnet" "joomla-pg-network-subnet-d" {
   name           = local.subnet_name2
-  zone           = "ru-central1-b"
+  zone           = "ru-central1-d"
   v4_cidr_blocks = [local.subnet_cidr2]
   network_id     = yandex_vpc_network.joomla-pg-network.id
 }
 
-# Создание подсети в зоне доступности ru-central1-d
+# Создание подсети в зоне доступности ru-central1-f
 
-resource "yandex_vpc_subnet" "joomla-pg-network-subnet-d" {
+resource "yandex_vpc_subnet" "joomla-pg-network-subnet-f" {
   name           = local.subnet_name3
-  zone           = "ru-central1-d"
+  zone           = "ru-central1-f"
   v4_cidr_blocks = [local.subnet_cidr3]
   network_id     = yandex_vpc_network.joomla-pg-network.id
 }
@@ -158,7 +158,7 @@ resource "yandex_vpc_address" "addr" {
   name = "joomla-address"
 
   external_ipv4_address {
-    zone_id = "ru-central1-b"
+    zone_id = "ru-central1-d"
   }
 }
 
@@ -171,7 +171,7 @@ resource "yandex_compute_image" "joomla-pg-vm-image" {
 resource "yandex_compute_disk" "boot-disk" {
   name     = "bootvmdisk"
   type     = "network-hdd"
-  zone     = "ru-central1-b"
+  zone     = "ru-central1-d"
   size     = "10"
   image_id = yandex_compute_image.joomla-pg-vm-image.id
 }
@@ -181,7 +181,7 @@ resource "yandex_compute_disk" "boot-disk" {
 resource "yandex_compute_instance" "joomla-pg-vm" {
   name               = local.vm_name
   platform_id        = "standard-v3"
-  zone               = "ru-central1-b"
+  zone               = "ru-central1-d"
   resources {
     cores         = 2
     memory        = 4
@@ -190,7 +190,7 @@ resource "yandex_compute_instance" "joomla-pg-vm" {
     disk_id = yandex_compute_disk.boot-disk.id
   }
   network_interface {
-    subnet_id          = yandex_vpc_subnet.joomla-pg-network-subnet-b.id
+    subnet_id          = yandex_vpc_subnet.joomla-pg-network-subnet-d.id
     nat                = true
     nat_ip_address     = yandex_vpc_address.addr.external_ipv4_address[0].address
     security_group_ids = [yandex_vpc_security_group.vm-sg.id]
@@ -220,12 +220,12 @@ resource "yandex_mdb_postgresql_cluster" "joomla-pg-cluster" {
     subnet_id = yandex_vpc_subnet.joomla-pg-network-subnet-a.id
   }
   host {
-    zone      = "ru-central1-b"
-    subnet_id = yandex_vpc_subnet.joomla-pg-network-subnet-b.id
-  }
-  host {
     zone      = "ru-central1-d"
     subnet_id = yandex_vpc_subnet.joomla-pg-network-subnet-d.id
+  }
+  host {
+    zone      = "ru-central1-f"
+    subnet_id = yandex_vpc_subnet.joomla-pg-network-subnet-f.id
   }
 }
 
